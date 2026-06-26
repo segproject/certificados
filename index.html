@@ -1,0 +1,1597 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de Certificados y Tareas - PJ RP CHICLAYO</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+        :root {
+            --navy: #1a2f4e;
+            --navy-light: #243d61;
+            --navy-dark: #0f1d30;
+            --gold: #c9a961;
+            --gold-light: #e2c98a;
+            --gold-dark: #a8873a;
+            --green: #2d6a4f;
+            --green-light: #40916c;
+            --red: #e63946;
+            --red-light: #ff6b6b;
+            --orange: #f4a261;
+            --bg: #f0f2f5;
+            --white: #ffffff;
+            --text: #1a2f4e;
+            --text-muted: #6b7b8d;
+            --border: #dde3ea;
+            --shadow-sm: 0 1px 3px rgba(26,47,78,0.08);
+            --shadow: 0 4px 16px rgba(26,47,78,0.10);
+            --shadow-lg: 0 8px 32px rgba(26,47,78,0.14);
+            --radius: 10px;
+            --radius-lg: 16px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        /* ── LOADING SCREEN ── */
+        #loadingScreen {
+            position: fixed; inset: 0;
+            background: var(--navy-dark);
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            z-index: 9999;
+            gap: 18px;
+        }
+        .loading-logo {
+            font-size: 48px;
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+        @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.7;transform:scale(.95)} }
+        .loading-text { color: var(--gold-light); font-size: 14px; font-weight: 500; letter-spacing: 1px; }
+        .loading-bar-outer {
+            width: 200px; height: 3px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 99px; overflow: hidden;
+        }
+        .loading-bar-inner {
+            height: 100%; background: var(--gold);
+            border-radius: 99px;
+            animation: loading 1.8s ease-in-out infinite;
+        }
+        @keyframes loading { 0%{width:0;margin-left:0} 50%{width:60%;margin-left:20%} 100%{width:0;margin-left:100%} }
+
+        /* ── LOGIN ── */
+        .login-wrapper {
+            min-height: 100vh;
+            background: linear-gradient(135deg, var(--navy-dark) 0%, var(--navy) 60%, var(--navy-light) 100%);
+            display: flex; align-items: center; justify-content: center;
+            padding: 20px;
+        }
+        .login-box {
+            background: white;
+            border-radius: var(--radius-lg);
+            padding: 50px 44px;
+            width: 100%; max-width: 420px;
+            box-shadow: var(--shadow-lg);
+            position: relative;
+            overflow: hidden;
+        }
+        .login-box::before {
+            content: '';
+            position: absolute; top: 0; left: 0; right: 0; height: 4px;
+            background: linear-gradient(90deg, var(--gold), var(--gold-light), var(--gold));
+        }
+        .login-brand {
+            text-align: center;
+            margin-bottom: 36px;
+        }
+        .login-icon {
+            width: 68px; height: 68px;
+            background: linear-gradient(135deg, var(--navy), var(--navy-light));
+            border-radius: 18px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 30px;
+            margin: 0 auto 18px;
+            box-shadow: 0 8px 20px rgba(26,47,78,0.25);
+        }
+        .login-brand h1 {
+            color: var(--navy);
+            font-size: 20px; font-weight: 700;
+            line-height: 1.3;
+        }
+        .login-brand p {
+            color: var(--gold);
+            font-size: 12px; font-weight: 600;
+            letter-spacing: 1.5px; text-transform: uppercase;
+            margin-top: 4px;
+        }
+        .login-field { margin-bottom: 16px; }
+        .login-field label {
+            display: block;
+            font-size: 12px; font-weight: 600;
+            color: var(--text-muted); text-transform: uppercase; letter-spacing: .8px;
+            margin-bottom: 7px;
+        }
+        .login-field input {
+            width: 100%; padding: 13px 16px;
+            border: 2px solid var(--border);
+            border-radius: var(--radius);
+            font-size: 15px; font-family: inherit;
+            transition: border-color .2s, box-shadow .2s;
+            color: var(--text);
+        }
+        .login-field input:focus {
+            outline: none;
+            border-color: var(--gold);
+            box-shadow: 0 0 0 3px rgba(201,169,97,0.15);
+        }
+        .btn-login {
+            width: 100%; padding: 14px;
+            background: linear-gradient(135deg, var(--navy), var(--navy-light));
+            color: white; border: none;
+            border-radius: var(--radius);
+            font-size: 15px; font-weight: 600; font-family: inherit;
+            cursor: pointer; margin-top: 8px;
+            transition: all .25s;
+            position: relative; overflow: hidden;
+        }
+        .btn-login:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(26,47,78,0.35);
+        }
+        .btn-login:active { transform: translateY(0); }
+        .login-error {
+            background: #fef2f2; border: 1px solid #fecaca;
+            color: var(--red); border-radius: var(--radius);
+            padding: 10px 14px; font-size: 13px; font-weight: 500;
+            margin-top: 12px; display: none; text-align: center;
+        }
+
+        /* ── FIREBASE STATUS ── */
+        .firebase-status {
+            position: fixed; bottom: 20px; right: 20px;
+            background: white; padding: 10px 16px;
+            border-radius: 30px; font-size: 12px; font-weight: 600;
+            box-shadow: var(--shadow);
+            display: flex; align-items: center; gap: 7px;
+            z-index: 1000; transition: all .3s;
+        }
+        .status-dot {
+            width: 8px; height: 8px; border-radius: 50%;
+        }
+        .status-dot.online { background: #22c55e; box-shadow: 0 0 6px #22c55e80; }
+        .status-dot.offline { background: var(--red); }
+        .status-dot.syncing {
+            background: var(--gold);
+            animation: blink .8s ease-in-out infinite;
+        }
+        @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+        /* ── APP LAYOUT ── */
+        .app { display: none; min-height: 100vh; }
+
+        /* HEADER */
+        .app-header {
+            background: linear-gradient(135deg, var(--navy-dark) 0%, var(--navy) 100%);
+            padding: 0 28px;
+            position: sticky; top: 0; z-index: 100;
+            box-shadow: 0 2px 12px rgba(10,20,40,0.25);
+        }
+        .header-inner {
+            max-width: 1400px; margin: 0 auto;
+            display: flex; align-items: center; justify-content: space-between;
+            height: 64px;
+        }
+        .header-brand {
+            display: flex; align-items: center; gap: 12px;
+        }
+        .header-logo {
+            width: 38px; height: 38px;
+            background: linear-gradient(135deg, var(--gold), var(--gold-light));
+            border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 18px;
+        }
+        .header-title { color: white; font-size: 16px; font-weight: 700; line-height: 1.2; }
+        .header-sub { color: var(--gold-light); font-size: 11px; font-weight: 500; letter-spacing: .5px; }
+        .header-actions { display: flex; gap: 10px; align-items: center; }
+        .btn-header {
+            padding: 8px 16px;
+            border: none; border-radius: 8px;
+            cursor: pointer; font-size: 13px; font-weight: 600; font-family: inherit;
+            transition: all .2s; display: flex; align-items: center; gap: 6px;
+        }
+        .btn-config-h { background: rgba(255,255,255,0.1); color: white; }
+        .btn-config-h:hover { background: rgba(255,255,255,0.2); }
+        .btn-logout-h { background: rgba(230,57,70,0.2); color: #ff8a92; }
+        .btn-logout-h:hover { background: rgba(230,57,70,0.35); }
+
+        /* NAV TABS */
+        .nav-tabs {
+            background: white;
+            border-bottom: 1px solid var(--border);
+            position: sticky; top: 64px; z-index: 90;
+            box-shadow: var(--shadow-sm);
+        }
+        .nav-tabs-inner {
+            max-width: 1400px; margin: 0 auto;
+            display: flex; overflow-x: auto;
+            scrollbar-width: none;
+        }
+        .nav-tabs-inner::-webkit-scrollbar { display: none; }
+        .nav-tab {
+            padding: 14px 26px;
+            background: none; border: none;
+            color: var(--text-muted);
+            font-size: 14px; font-weight: 600; font-family: inherit;
+            cursor: pointer; white-space: nowrap;
+            border-bottom: 3px solid transparent;
+            transition: all .2s; position: relative;
+            display: flex; align-items: center; gap: 8px;
+        }
+        .nav-tab:hover { color: var(--navy); }
+        .nav-tab.active {
+            color: var(--navy);
+            border-bottom-color: var(--gold);
+        }
+        .tab-badge {
+            background: var(--red); color: white;
+            font-size: 10px; font-weight: 700;
+            padding: 2px 6px; border-radius: 99px;
+            min-width: 18px; text-align: center;
+        }
+
+        /* MAIN */
+        .app-main { max-width: 1400px; margin: 0 auto; padding: 28px 24px; }
+
+        /* TAB PANES */
+        .tab-pane { display: none; }
+        .tab-pane.active { display: block; }
+
+        /* ── SECTION HEADER ── */
+        .sec-header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 22px; flex-wrap: wrap; gap: 12px;
+        }
+        .sec-header h2 {
+            font-size: 20px; font-weight: 700; color: var(--navy);
+        }
+        .sec-header p { font-size: 13px; color: var(--text-muted); margin-top: 2px; }
+
+        /* ── BUTTONS ── */
+        .btn {
+            padding: 10px 20px;
+            border: none; border-radius: 8px;
+            font-size: 14px; font-weight: 600; font-family: inherit;
+            cursor: pointer; transition: all .2s;
+            display: inline-flex; align-items: center; gap: 7px;
+        }
+        .btn-primary { background: var(--navy); color: white; }
+        .btn-primary:hover { background: var(--navy-light); transform: translateY(-1px); box-shadow: var(--shadow); }
+        .btn-success { background: var(--green); color: white; }
+        .btn-success:hover { background: var(--green-light); transform: translateY(-1px); }
+        .btn-danger { background: var(--red); color: white; }
+        .btn-danger:hover { background: #cc2f3a; transform: translateY(-1px); }
+        .btn-gold { background: var(--gold); color: white; }
+        .btn-gold:hover { background: var(--gold-dark); transform: translateY(-1px); }
+        .btn-ghost { background: var(--bg); color: var(--text-muted); border: 1px solid var(--border); }
+        .btn-ghost:hover { background: var(--border); color: var(--navy); }
+        .btn-sm { padding: 6px 12px; font-size: 13px; }
+        .btn-icon { padding: 7px; min-width: 34px; justify-content: center; }
+
+        /* ── STATS CARDS ── */
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px; margin-bottom: 28px;
+        }
+        .stat-card {
+            background: white; border-radius: var(--radius-lg);
+            padding: 22px; display: flex; align-items: center; gap: 16px;
+            box-shadow: var(--shadow-sm); border: 1px solid var(--border);
+            transition: box-shadow .2s;
+        }
+        .stat-card:hover { box-shadow: var(--shadow); }
+        .stat-icon {
+            width: 52px; height: 52px; border-radius: 14px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 24px; flex-shrink: 0;
+        }
+        .stat-icon.orange { background: #fff4e6; }
+        .stat-icon.red { background: #fef2f2; }
+        .stat-icon.blue { background: #eff6ff; }
+        .stat-icon.green { background: #f0fdf4; }
+        .stat-num { font-size: 28px; font-weight: 800; color: var(--navy); line-height: 1; }
+        .stat-label { font-size: 13px; color: var(--text-muted); font-weight: 500; margin-top: 4px; }
+
+        /* ── DASHBOARD CARDS ── */
+        .dash-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+            gap: 20px;
+        }
+        .dash-card {
+            background: white; border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-sm); border: 1px solid var(--border);
+            overflow: hidden;
+        }
+        .dash-card-header {
+            padding: 18px 22px;
+            border-bottom: 1px solid var(--border);
+            display: flex; align-items: center; gap: 10px;
+        }
+        .dash-card-header h3 { font-size: 15px; font-weight: 700; color: var(--navy); }
+        .dash-card-header .icon { font-size: 20px; }
+        .dash-card-body { padding: 14px; }
+        .dash-item {
+            padding: 12px 14px; border-radius: 8px;
+            margin-bottom: 8px; display: flex;
+            justify-content: space-between; align-items: center; gap: 10px;
+        }
+        .dash-item:last-child { margin-bottom: 0; }
+        .dash-item.warn { background: #fff8ed; border-left: 3px solid var(--orange); }
+        .dash-item.danger { background: #fef2f2; border-left: 3px solid var(--red); }
+        .dash-item.task { background: #f0f4ff; border-left: 3px solid var(--navy); }
+        .dash-item-name { font-size: 13px; font-weight: 600; color: var(--navy); }
+        .dash-item-meta { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+        .dash-item-days {
+            font-size: 12px; font-weight: 700;
+            padding: 4px 10px; border-radius: 99px; white-space: nowrap;
+        }
+        .dash-item-days.warn { background: #fed7aa; color: #9a3412; }
+        .dash-item-days.danger { background: #fecaca; color: #991b1b; }
+        .dash-empty {
+            text-align: center; padding: 30px 20px;
+            color: var(--text-muted); font-size: 13px;
+        }
+        .dash-empty .empty-icon { font-size: 32px; margin-bottom: 8px; }
+
+        /* ── FILTER BAR ── */
+        .filter-bar {
+            display: flex; gap: 10px; margin-bottom: 18px; flex-wrap: wrap;
+        }
+        .filter-input {
+            flex: 1; min-width: 180px;
+            padding: 10px 14px;
+            border: 1px solid var(--border); border-radius: 8px;
+            font-size: 14px; font-family: inherit; color: var(--text);
+            transition: border-color .2s;
+        }
+        .filter-input:focus { outline: none; border-color: var(--gold); }
+        .filter-select {
+            padding: 10px 14px;
+            border: 1px solid var(--border); border-radius: 8px;
+            font-size: 14px; font-family: inherit; color: var(--text);
+            background: white; cursor: pointer;
+        }
+
+        /* ── TABLE ── */
+        .table-card {
+            background: white; border-radius: var(--radius-lg);
+            border: 1px solid var(--border); overflow: hidden;
+            box-shadow: var(--shadow-sm);
+        }
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; min-width: 700px; }
+        thead { background: var(--navy); }
+        thead th {
+            padding: 14px 16px; text-align: left;
+            color: rgba(255,255,255,0.85);
+            font-size: 12px; font-weight: 600;
+            text-transform: uppercase; letter-spacing: .6px;
+        }
+        tbody tr { border-bottom: 1px solid var(--border); transition: background .15s; }
+        tbody tr:last-child { border-bottom: none; }
+        tbody tr:hover { background: #f8fafc; }
+        tbody td { padding: 14px 16px; font-size: 14px; }
+
+        /* ── BADGES ── */
+        .badge {
+            display: inline-block; padding: 4px 12px;
+            border-radius: 99px; font-size: 11px; font-weight: 700;
+            text-transform: uppercase; letter-spacing: .5px;
+        }
+        .badge-danger { background: #fecaca; color: #991b1b; }
+        .badge-warn7 { background: #fed7aa; color: #9a3412; }
+        .badge-warn15 { background: #fef3c7; color: #92400e; }
+        .badge-ok { background: #dcfce7; color: #166534; }
+        .badge-diaria { background: var(--navy); color: white; }
+        .badge-semanal { background: var(--gold); color: white; }
+        .badge-mensual { background: var(--orange); color: white; }
+        .badge-anual { background: var(--green); color: white; }
+
+        .dias-text { font-size: 13px; font-weight: 600; }
+        .dias-text.vencido { color: var(--red); }
+        .dias-text.warn7 { color: #c2410c; }
+        .dias-text.warn15 { color: #d97706; }
+        .dias-text.ok { color: var(--green); }
+
+        /* ── ACTION BUTTONS ── */
+        .action-group { display: flex; gap: 6px; flex-wrap: wrap; }
+
+        /* ── WEEKLY VIEW ── */
+        .week-nav {
+            background: white; border-radius: var(--radius-lg);
+            border: 1px solid var(--border);
+            padding: 16px 22px; margin-bottom: 20px;
+            display: flex; justify-content: space-between; align-items: center;
+            flex-wrap: wrap; gap: 12px;
+            box-shadow: var(--shadow-sm);
+        }
+        .week-title { font-size: 16px; font-weight: 700; color: var(--navy); }
+        .week-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 10px; margin-bottom: 28px;
+        }
+        .day-card {
+            background: white; border: 1px solid var(--border);
+            border-radius: var(--radius-lg); padding: 14px;
+            min-height: 170px; transition: box-shadow .2s;
+        }
+        .day-card:hover { box-shadow: var(--shadow); }
+        .day-card.today {
+            border: 2px solid var(--gold);
+            background: linear-gradient(180deg, #fdf9f0 0%, white 100%);
+        }
+        .day-card.past { opacity: .55; background: #f8f9fa; }
+        .day-header {
+            text-align: center;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 10px;
+        }
+        .day-name { font-size: 9px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .8px; }
+        .day-num { font-size: 22px; font-weight: 800; color: var(--navy); }
+        .day-card.today .day-num { color: var(--gold); }
+        .task-chip {
+            background: #f1f5f9; padding: 7px 9px;
+            border-radius: 7px; margin-bottom: 6px;
+            font-size: 11px; border-left: 3px solid var(--gold);
+        }
+        .task-chip.done { background: #dcfce7; border-left-color: var(--green); }
+        .task-chip-name { font-weight: 600; color: var(--navy); margin-bottom: 2px; line-height: 1.3; }
+        .task-chip.done .task-chip-name { text-decoration: line-through; opacity: .6; }
+        .task-chip-time { font-size: 10px; color: var(--red); font-weight: 600; }
+        .task-chip-done-label { font-size: 10px; color: var(--green); font-weight: 600; margin-top: 2px; }
+        .btn-chip {
+            width: 100%; padding: 5px; margin-top: 4px;
+            border: none; border-radius: 5px; cursor: pointer;
+            font-size: 12px; font-weight: 700; font-family: inherit;
+            transition: all .2s;
+        }
+        .btn-chip.do { background: var(--green); color: white; }
+        .btn-chip.do:hover { background: var(--green-light); }
+        .btn-chip.undo { background: var(--orange); color: white; }
+        .btn-chip.undo:hover { background: #e76f51; }
+        .no-tasks { text-align: center; color: var(--text-muted); font-size: 11px; padding: 14px 0; }
+
+        /* ── NOTAS ── */
+        .nota-text { max-width: 500px; white-space: pre-wrap; word-break: break-word; font-size: 14px; }
+
+        /* ── MODAL ── */
+        .modal-overlay {
+            position: fixed; inset: 0;
+            background: rgba(10,20,40,0.55);
+            backdrop-filter: blur(4px);
+            display: none; align-items: center; justify-content: center;
+            z-index: 500; padding: 20px;
+        }
+        .modal-overlay.open { display: flex; }
+        .modal-box {
+            background: white; border-radius: var(--radius-lg);
+            padding: 32px; width: 100%; max-width: 500px;
+            box-shadow: var(--shadow-lg);
+            max-height: 90vh; overflow-y: auto;
+            animation: modalIn .2s ease;
+        }
+        @keyframes modalIn { from{opacity:0;transform:scale(.96)translateY(8px)} to{opacity:1;transform:scale(1)translateY(0)} }
+        .modal-box h3 {
+            font-size: 18px; font-weight: 700; color: var(--navy);
+            margin-bottom: 22px; padding-bottom: 14px;
+            border-bottom: 1px solid var(--border);
+        }
+        .form-group { margin-bottom: 16px; }
+        .form-label {
+            display: block;
+            font-size: 12px; font-weight: 600; color: var(--text-muted);
+            text-transform: uppercase; letter-spacing: .7px;
+            margin-bottom: 6px;
+        }
+        .form-input {
+            width: 100%; padding: 11px 14px;
+            border: 1px solid var(--border); border-radius: 8px;
+            font-size: 14px; font-family: inherit; color: var(--text);
+            transition: border-color .2s, box-shadow .2s;
+        }
+        .form-input:focus {
+            outline: none; border-color: var(--gold);
+            box-shadow: 0 0 0 3px rgba(201,169,97,0.12);
+        }
+        textarea.form-input { min-height: 100px; resize: vertical; }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+        .modal-actions {
+            display: flex; gap: 10px; margin-top: 24px;
+            padding-top: 20px; border-top: 1px solid var(--border);
+        }
+        .modal-actions .btn { flex: 1; justify-content: center; }
+
+        /* FILE INPUT */
+        .file-drop {
+            border: 2px dashed var(--border); border-radius: 8px;
+            padding: 20px; text-align: center; cursor: pointer;
+            transition: all .2s; color: var(--text-muted); font-size: 13px;
+        }
+        .file-drop:hover { border-color: var(--gold); background: #fdf9f0; }
+        .file-drop input { display: none; }
+        .file-drop-label { color: var(--gold); font-weight: 600; }
+        .file-chosen { font-size: 12px; color: var(--green); font-weight: 500; margin-top: 6px; }
+
+        /* DIAS CHECKBOXES */
+        .dias-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+        .dia-check-label {
+            display: flex; align-items: center; gap: 5px;
+            padding: 7px 12px; background: var(--bg); border-radius: 7px;
+            cursor: pointer; font-size: 13px; font-weight: 500;
+            border: 1px solid var(--border); transition: all .2s;
+            user-select: none;
+        }
+        .dia-check-label:has(input:checked) {
+            background: var(--navy); color: white; border-color: var(--navy);
+        }
+        .dia-check-label input { display: none; }
+
+        /* CONFIG SECTION */
+        .config-section {
+            background: var(--bg); border-radius: var(--radius);
+            padding: 18px; margin-bottom: 16px;
+        }
+        .config-section h4 {
+            font-size: 14px; font-weight: 700; color: var(--navy); margin-bottom: 14px;
+        }
+
+        /* ── NOTIFICATION ── */
+        .notif {
+            position: fixed; top: 80px; right: 20px;
+            background: white; border-radius: var(--radius-lg);
+            padding: 16px 20px; min-width: 300px;
+            box-shadow: var(--shadow-lg); z-index: 2000;
+            display: none; animation: slideIn .3s ease;
+            border-left: 4px solid var(--green);
+        }
+        .notif.danger { border-left-color: var(--red); }
+        .notif.warn { border-left-color: var(--orange); }
+        .notif.info { border-left-color: var(--navy); }
+        @keyframes slideIn { from{transform:translateX(130%);opacity:0} to{transform:translateX(0);opacity:1} }
+        .notif h4 { font-size: 14px; font-weight: 700; color: var(--navy); margin-bottom: 2px; }
+        .notif p { font-size: 13px; color: var(--text-muted); }
+
+        /* ── RESPONSIVE ── */
+        @media(max-width:900px) {
+            .week-grid { grid-template-columns: repeat(4, 1fr); }
+        }
+        @media(max-width:680px) {
+            .header-title { font-size: 14px; }
+            .header-sub { display: none; }
+            .week-grid { grid-template-columns: repeat(2, 1fr); }
+            .stats-row { grid-template-columns: 1fr 1fr; }
+            .dash-grid { grid-template-columns: 1fr; }
+            .form-row { grid-template-columns: 1fr; }
+            .app-main { padding: 16px 14px; }
+        }
+        @media(max-width:400px) {
+            .week-grid { grid-template-columns: 1fr; }
+            .stats-row { grid-template-columns: 1fr; }
+        }
+
+        /* PDF upload progress */
+        .upload-progress {
+            margin-top: 8px; display: none;
+        }
+        .progress-bar {
+            height: 4px; background: var(--border); border-radius: 99px; overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%; background: var(--gold); border-radius: 99px;
+            width: 0%; transition: width .3s;
+        }
+        .progress-text { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+    </style>
+</head>
+<body>
+
+<!-- LOADING -->
+<div id="loadingScreen">
+    <div class="loading-logo">📋</div>
+    <div class="loading-text">CONECTANDO CON FIREBASE...</div>
+    <div class="loading-bar-outer"><div class="loading-bar-inner"></div></div>
+</div>
+
+<!-- LOGIN -->
+<div class="login-wrapper" id="loginWrapper" style="display:none;">
+    <div class="login-box">
+        <div class="login-brand">
+            <div class="login-icon">📋</div>
+            <h1>Gestión de Certificados y Tareas</h1>
+            <p>PJ RP CHICLAYO</p>
+        </div>
+        <div class="login-field">
+            <label>Clave de acceso</label>
+            <input type="password" id="passwordInput" placeholder="Ingrese su clave">
+        </div>
+        <button class="btn-login" onclick="login()">Ingresar al Sistema</button>
+        <div class="login-error" id="loginError">Clave incorrecta. Intente nuevamente.</div>
+    </div>
+</div>
+
+<!-- APP -->
+<div class="app" id="appWrapper">
+
+    <!-- HEADER -->
+    <header class="app-header">
+        <div class="header-inner">
+            <div class="header-brand">
+                <div class="header-logo">📋</div>
+                <div>
+                    <div class="header-title">Gestión de Certificados</div>
+                    <div class="header-sub">PJ RP CHICLAYO</div>
+                </div>
+            </div>
+            <div class="header-actions">
+                <button class="btn-header btn-config-h" onclick="openConfigModal()">⚙️ Configuración</button>
+                <button class="btn-header btn-logout-h" onclick="logout()">↩ Salir</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- NAV TABS -->
+    <nav class="nav-tabs">
+        <div class="nav-tabs-inner">
+            <button class="nav-tab active" onclick="switchTab('dashboard',this)">📊 Dashboard</button>
+            <button class="nav-tab" onclick="switchTab('certificados',this)">🏅 Certificados</button>
+            <button class="nav-tab" onclick="switchTab('notas',this)">📝 Notas</button>
+            <button class="nav-tab" onclick="switchTab('tareas',this)">✅ Tareas Recurrentes</button>
+        </div>
+    </nav>
+
+    <!-- MAIN -->
+    <main class="app-main">
+
+        <!-- DASHBOARD -->
+        <div class="tab-pane active" id="pane-dashboard">
+            <div class="sec-header">
+                <div>
+                    <h2>Panel de Control</h2>
+                    <p>Resumen del estado actual de certificados y tareas</p>
+                </div>
+            </div>
+            <div class="stats-row" id="statsRow"></div>
+            <div class="dash-grid">
+                <div class="dash-card">
+                    <div class="dash-card-header">
+                        <span class="icon">⚠️</span>
+                        <h3>Vencen en 15 días o menos</h3>
+                    </div>
+                    <div class="dash-card-body" id="dash15"></div>
+                </div>
+                <div class="dash-card">
+                    <div class="dash-card-header">
+                        <span class="icon">🚨</span>
+                        <h3>Vencen en 7 días o menos</h3>
+                    </div>
+                    <div class="dash-card-body" id="dash7"></div>
+                </div>
+                <div class="dash-card">
+                    <div class="dash-card-header">
+                        <span class="icon">📋</span>
+                        <h3>Tareas Pendientes de Hoy</h3>
+                    </div>
+                    <div class="dash-card-body" id="dashTareas"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- CERTIFICADOS -->
+        <div class="tab-pane" id="pane-certificados">
+            <div class="sec-header">
+                <div>
+                    <h2>Certificados</h2>
+                    <p>Gestión y seguimiento de certificados activos</p>
+                </div>
+                <button class="btn btn-success" onclick="openCertModal()">+ Agregar Certificado</button>
+            </div>
+            <div class="filter-bar">
+                <input class="filter-input" type="text" id="filterCerts" placeholder="🔍  Buscar certificado..." oninput="renderCerts()">
+                <select class="filter-select" id="filterCertEstado" onchange="renderCerts()">
+                    <option value="">Todos los estados</option>
+                    <option value="vencido">Vencido</option>
+                    <option value="proximo-7">Próximo 7 días</option>
+                    <option value="proximo-15">Próximo 15 días</option>
+                    <option value="vigente">Vigente</option>
+                </select>
+            </div>
+            <div class="table-card">
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr>
+                            <th>Certificado</th>
+                            <th>Vencimiento</th>
+                            <th>Días Restantes</th>
+                            <th>Supervisor</th>
+                            <th>Tienda</th>
+                            <th>Estado</th>
+                            <th>Acciones</th>
+                        </tr></thead>
+                        <tbody id="certsTbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- NOTAS -->
+        <div class="tab-pane" id="pane-notas">
+            <div class="sec-header">
+                <div><h2>Notas Generales</h2></div>
+                <button class="btn btn-success" onclick="openNotaModal()">+ Agregar Nota</button>
+            </div>
+            <div class="filter-bar">
+                <input class="filter-input" type="text" id="filterNotas" placeholder="🔍  Buscar nota..." oninput="renderNotas()">
+            </div>
+            <div class="table-card">
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th>Nota</th><th>Fecha Creación</th><th>Acciones</th></tr></thead>
+                        <tbody id="notasTbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAREAS -->
+        <div class="tab-pane" id="pane-tareas">
+            <div class="week-nav">
+                <button class="btn btn-primary btn-sm" onclick="cambiarSemana(-1)">← Anterior</button>
+                <div class="week-title" id="weekTitle"></div>
+                <button class="btn btn-primary btn-sm" onclick="cambiarSemana(1)">Siguiente →</button>
+            </div>
+            <div class="week-grid" id="weekGrid"></div>
+
+            <div class="sec-header" style="margin-top:10px">
+                <div><h2>Todas las Tareas</h2></div>
+                <button class="btn btn-success" onclick="openTaskModal()">+ Agregar Tarea</button>
+            </div>
+            <div class="filter-bar">
+                <input class="filter-input" type="text" id="filterTareas" placeholder="🔍  Buscar tarea..." oninput="renderTareas()">
+                <select class="filter-select" id="filterFrecuencia" onchange="renderTareas()">
+                    <option value="">Todas las frecuencias</option>
+                    <option value="diaria">Diaria</option>
+                    <option value="semanal">Semanal</option>
+                    <option value="mensual">Mensual</option>
+                    <option value="anual">Anual</option>
+                </select>
+            </div>
+            <div class="table-card">
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr>
+                            <th>Tarea</th><th>Frecuencia</th><th>Días</th><th>Hora Máx.</th><th>Acciones</th>
+                        </tr></thead>
+                        <tbody id="tareasTbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </main>
+</div>
+
+<!-- MODAL CONFIGURACION -->
+<div class="modal-overlay" id="configModal">
+    <div class="modal-box">
+        <h3>⚙️ Configuración de Acceso</h3>
+        <div class="config-section">
+            <h4>Cambiar Clave de Acceso</h4>
+            <div class="form-group">
+                <label class="form-label">Clave Actual</label>
+                <input class="form-input" type="password" id="cfgCurrent" placeholder="Clave actual">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Nueva Clave</label>
+                <input class="form-input" type="password" id="cfgNew" placeholder="Nueva clave">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Confirmar Nueva Clave</label>
+                <input class="form-input" type="password" id="cfgConfirm" placeholder="Confirmar clave">
+            </div>
+        </div>
+        <div class="modal-actions">
+            <button class="btn btn-ghost" onclick="closeConfigModal()">Cancelar</button>
+            <button class="btn btn-gold" onclick="saveConfig()">💾 Guardar</button>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL CERTIFICADO -->
+<div class="modal-overlay" id="certModal">
+    <div class="modal-box">
+        <h3 id="certModalTitle">Agregar Certificado</h3>
+        <input type="hidden" id="certId">
+        <div class="form-group">
+            <label class="form-label">Nombre del Certificado *</label>
+            <input class="form-input" type="text" id="certNombre" placeholder="Nombre del certificado">
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label">Fecha de Vencimiento</label>
+                <input class="form-input" type="date" id="certVencimiento">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Supervisor</label>
+                <input class="form-input" type="text" id="certSupervisor" value="Franklin Clark">
+            </div>
+        </div>
+        <div class="form-group">
+            <label class="form-label">Tienda</label>
+            <input class="form-input" type="text" id="certTienda" value="PJ RP CHICLAYO">
+        </div>
+
+        <div class="modal-actions">
+            <button class="btn btn-ghost" onclick="closeCertModal()">Cancelar</button>
+            <button class="btn btn-success" onclick="saveCert()">💾 Guardar</button>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL NOTA -->
+<div class="modal-overlay" id="notaModal">
+    <div class="modal-box">
+        <h3 id="notaModalTitle">Agregar Nota</h3>
+        <input type="hidden" id="notaId">
+        <div class="form-group">
+            <label class="form-label">Contenido de la nota *</label>
+            <textarea class="form-input" id="notaTexto" placeholder="Escribe tu nota aquí..."></textarea>
+        </div>
+        <div class="modal-actions">
+            <button class="btn btn-ghost" onclick="closeNotaModal()">Cancelar</button>
+            <button class="btn btn-success" onclick="saveNota()">💾 Guardar</button>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL TAREA -->
+<div class="modal-overlay" id="taskModal">
+    <div class="modal-box">
+        <h3 id="taskModalTitle">Agregar Tarea Recurrente</h3>
+        <input type="hidden" id="taskId">
+        <div class="form-group">
+            <label class="form-label">Título *</label>
+            <input class="form-input" type="text" id="taskTitulo" placeholder="Ej: Pedido de vegetales">
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label">Frecuencia</label>
+                <select class="form-input" id="taskFrecuencia" onchange="toggleDias()">
+                    <option value="diaria">Diaria</option>
+                    <option value="semanal">Semanal</option>
+                    <option value="mensual">Mensual</option>
+                    <option value="anual">Anual</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Hora Máxima</label>
+                <input class="form-input" type="time" id="taskHora" value="10:00">
+            </div>
+        </div>
+        <div class="form-group" id="diasGroup" style="display:none">
+            <label class="form-label">Días de la semana</label>
+            <div class="dias-grid">
+                <label class="dia-check-label"><input type="checkbox" value="1" data-dia="Lunes"> Lun</label>
+                <label class="dia-check-label"><input type="checkbox" value="2" data-dia="Martes"> Mar</label>
+                <label class="dia-check-label"><input type="checkbox" value="3" data-dia="Miércoles"> Mié</label>
+                <label class="dia-check-label"><input type="checkbox" value="4" data-dia="Jueves"> Jue</label>
+                <label class="dia-check-label"><input type="checkbox" value="5" data-dia="Viernes"> Vie</label>
+                <label class="dia-check-label"><input type="checkbox" value="6" data-dia="Sábado"> Sáb</label>
+                <label class="dia-check-label"><input type="checkbox" value="0" data-dia="Domingo"> Dom</label>
+            </div>
+        </div>
+        <div class="modal-actions">
+            <button class="btn btn-ghost" onclick="closeTaskModal()">Cancelar</button>
+            <button class="btn btn-success" onclick="saveTask()">💾 Guardar</button>
+        </div>
+    </div>
+</div>
+
+<!-- NOTIFICATION -->
+<div class="notif" id="notif">
+    <h4 id="notifTitle"></h4>
+    <p id="notifMsg"></p>
+</div>
+
+
+
+<!-- FIREBASE STATUS -->
+<div class="firebase-status" id="fbStatus">
+    <div class="status-dot syncing" id="statusDot"></div>
+    <span id="statusText">Conectando...</span>
+</div>
+
+<!-- FIREBASE SDK -->
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import { getDatabase, ref, onValue, set, push, remove, update, get } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyDVFWj39-lN4Hr3f-TzfZ4UWsR0DXXSOaw",
+        authDomain: "gestion-de-permisos-y-tareas.firebaseapp.com",
+        databaseURL: "https://gestion-de-permisos-y-tareas-default-rtdb.firebaseio.com",
+        projectId: "gestion-de-permisos-y-tareas",
+        storageBucket: "gestion-de-permisos-y-tareas.firebasestorage.app",
+        messagingSenderId: "301431061846",
+        appId: "1:301431061846:web:4d6653cd57df1240f92af7"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    // ── STATE ──
+    const PERU_TZ = 'America/Lima';
+    let semanaOffset = 0;
+    let certificados = {};
+    let notas = {};
+    let tareas = {};
+    let accessKey = '1234';
+    let isLoggedIn = false;
+
+    // ── STATUS ──
+    function setStatus(type, text) {
+        const dot = document.getElementById('statusDot');
+        const label = document.getElementById('statusText');
+        dot.className = 'status-dot ' + type;
+        label.textContent = text;
+    }
+
+    // ── FIREBASE LISTENERS ──
+    function setupListeners() {
+        // Access key
+        onValue(ref(db, 'config/accessKey'), snap => {
+            if (snap.exists()) accessKey = snap.val();
+        });
+
+        // Certificados
+        onValue(ref(db, 'certificados'), snap => {
+            certificados = snap.exists() ? snap.val() : {};
+            if (isLoggedIn) { renderCerts(); renderDashboard(); }
+            setStatus('online', 'Sincronizado');
+        }, () => setStatus('offline', 'Sin conexión'));
+
+        // Notas
+        onValue(ref(db, 'notas'), snap => {
+            notas = snap.exists() ? snap.val() : {};
+            if (isLoggedIn) renderNotas();
+        });
+
+        // Tareas
+        onValue(ref(db, 'tareas'), snap => {
+            tareas = snap.exists() ? snap.val() : {};
+            if (isLoggedIn) { renderTareas(); renderWeek(); renderDashboard(); }
+        });
+    }
+
+    // ── AUTH ──
+    window.login = function() {
+        const pw = document.getElementById('passwordInput').value;
+        if (pw === accessKey) {
+            isLoggedIn = true;
+            document.getElementById('loginWrapper').style.display = 'none';
+            document.getElementById('appWrapper').style.display = 'block';
+            document.getElementById('loginError').style.display = 'none';
+            renderCerts(); renderNotas(); renderTareas(); renderWeek(); renderDashboard();
+        } else {
+            document.getElementById('loginError').style.display = 'block';
+            document.getElementById('passwordInput').value = '';
+        }
+    };
+
+    window.logout = function() {
+        isLoggedIn = false;
+        document.getElementById('appWrapper').style.display = 'none';
+        document.getElementById('loginWrapper').style.display = 'flex';
+        document.getElementById('passwordInput').value = '';
+    };
+
+    // ── TABS ──
+    window.switchTab = function(name, el) {
+        document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+        document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+        document.getElementById('pane-' + name).classList.add('active');
+        if (el) el.classList.add('active');
+        if (name === 'tareas') renderWeek();
+        if (name === 'dashboard') renderDashboard();
+    };
+
+    // ── HELPERS ──
+    function nowPeru() {
+        return new Date(new Date().toLocaleString('en-US', { timeZone: PERU_TZ }));
+    }
+
+    function getEstado(venc) {
+        if (!venc || venc === 'N/A') return 'vigente';
+        const hoy = nowPeru(); hoy.setHours(0,0,0,0);
+        const fv = new Date(venc + 'T00:00:00');
+        const diff = Math.ceil((fv - hoy) / 86400000);
+        if (diff < 0) return 'vencido';
+        if (diff <= 7) return 'proximo-7';
+        if (diff <= 15) return 'proximo-15';
+        return 'vigente';
+    }
+
+    function getDias(venc) {
+        if (!venc || venc === 'N/A') return null;
+        const hoy = nowPeru(); hoy.setHours(0,0,0,0);
+        return Math.ceil((new Date(venc + 'T00:00:00') - hoy) / 86400000);
+    }
+
+    function fmtDate(d) {
+        if (!d || d === 'N/A') return 'N/A';
+        return new Date(d + 'T00:00:00').toLocaleDateString('es-PE');
+    }
+
+    function notify(type, title, msg) {
+        const n = document.getElementById('notif');
+        n.className = 'notif ' + (type === 'success' ? '' : type);
+        document.getElementById('notifTitle').textContent = title;
+        document.getElementById('notifMsg').textContent = msg;
+        n.style.display = 'block';
+        setTimeout(() => n.style.display = 'none', 3500);
+    }
+
+    // ── DASHBOARD ──
+    window.renderDashboard = function() {
+        const hoy = nowPeru(); hoy.setHours(0,0,0,0);
+        const certs = Object.values(certificados);
+        const tArr = Object.values(tareas);
+
+        // Stats
+        const vencidos = certs.filter(c => getEstado(c.vencimiento) === 'vencido').length;
+        const prox7 = certs.filter(c => { const d = getDias(c.vencimiento); return d !== null && d >= 0 && d <= 7; }).length;
+        const pendHoy = tArr.filter(t => {
+            const aplica = t.frecuencia === 'diaria' || (t.frecuencia === 'semanal' && t.dias && t.dias.some(d => parseInt(d.value) === hoy.getDay()));
+            if (!aplica) return false;
+            return !(t.historial && Object.values(t.historial).some(h => new Date(h.fecha).toDateString() === hoy.toDateString()));
+        }).length;
+
+        document.getElementById('statsRow').innerHTML = `
+            <div class="stat-card">
+                <div class="stat-icon orange">📜</div>
+                <div><div class="stat-num">${certs.length}</div><div class="stat-label">Total Certificados</div></div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon red">🚨</div>
+                <div><div class="stat-num">${vencidos}</div><div class="stat-label">Vencidos</div></div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon orange">⚠️</div>
+                <div><div class="stat-num">${prox7}</div><div class="stat-label">Próximos 7 días</div></div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon blue">📋</div>
+                <div><div class="stat-num">${pendHoy}</div><div class="stat-label">Tareas hoy</div></div>
+            </div>
+        `;
+
+        // 15 days
+        const v15 = certs.filter(c => { const d = getDias(c.vencimiento); return d !== null && d >= 0 && d <= 15; })
+            .sort((a,b) => getDias(a.vencimiento) - getDias(b.vencimiento));
+        document.getElementById('dash15').innerHTML = v15.length ? v15.map(c => {
+            const d = getDias(c.vencimiento);
+            return `<div class="dash-item ${d <= 7 ? 'danger' : 'warn'}">
+                <div><div class="dash-item-name">${c.nombre}</div><div class="dash-item-meta">Vence: ${fmtDate(c.vencimiento)}</div></div>
+                <div class="dash-item-days ${d <= 7 ? 'danger' : 'warn'}">${d}d</div>
+            </div>`;
+        }).join('') : '<div class="dash-empty"><div class="empty-icon">✅</div>Sin certificados por vencer</div>';
+
+        // 7 days
+        const v7 = v15.filter(c => getDias(c.vencimiento) <= 7);
+        document.getElementById('dash7').innerHTML = v7.length ? v7.map(c => {
+            const d = getDias(c.vencimiento);
+            return `<div class="dash-item danger">
+                <div><div class="dash-item-name">${c.nombre}</div><div class="dash-item-meta">Vence: ${fmtDate(c.vencimiento)}</div></div>
+                <div class="dash-item-days danger">${d}d</div>
+            </div>`;
+        }).join('') : '<div class="dash-empty"><div class="empty-icon">✅</div>Sin alertas urgentes</div>';
+
+        // Tareas hoy
+        const tareasHoy = tArr.filter(t => {
+            const aplica = t.frecuencia === 'diaria' || (t.frecuencia === 'semanal' && t.dias && t.dias.some(d => parseInt(d.value) === hoy.getDay()));
+            if (!aplica) return false;
+            return !(t.historial && Object.values(t.historial).some(h => new Date(h.fecha).toDateString() === hoy.toDateString()));
+        });
+        document.getElementById('dashTareas').innerHTML = tareasHoy.length ? tareasHoy.map(t =>
+            `<div class="dash-item task">
+                <div><div class="dash-item-name">${t.titulo}</div><div class="dash-item-meta">Hora máx: ${t.horaMaxima}</div></div>
+                <span style="font-size:18px">⏰</span>
+            </div>`
+        ).join('') : '<div class="dash-empty"><div class="empty-icon">🎉</div>Todas las tareas completadas</div>';
+    };
+
+    // ── CERTIFICADOS ──
+    window.renderCerts = function() {
+        const tbody = document.getElementById('certsTbody');
+        const filterText = (document.getElementById('filterCerts')?.value || '').toLowerCase();
+        const filterEstado = document.getElementById('filterCertEstado')?.value || '';
+        let arr = Object.values(certificados).filter(c => {
+            const matchT = !filterText || c.nombre.toLowerCase().includes(filterText);
+            const matchE = !filterEstado || getEstado(c.vencimiento) === filterEstado;
+            return matchT && matchE;
+        }).sort((a,b) => {
+            const dA = getDias(a.vencimiento) ?? 9999;
+            const dB = getDias(b.vencimiento) ?? 9999;
+            return dA - dB;
+        });
+
+        if (!arr.length) {
+            tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:30px;color:var(--text-muted)">No hay certificados para mostrar</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = arr.map(c => {
+            const estado = getEstado(c.vencimiento);
+            const dias = getDias(c.vencimiento);
+            const badgeMap = { 'vencido': 'badge-danger', 'proximo-7': 'badge-warn7', 'proximo-15': 'badge-warn15', 'vigente': 'badge-ok' };
+            const diasCls = { 'vencido': 'vencido', 'proximo-7': 'warn7', 'proximo-15': 'warn15', 'vigente': 'ok' };
+            let diasTxt = '';
+            if (dias === null) diasTxt = 'Sin fecha';
+            else if (dias < 0) diasTxt = `Venció hace ${Math.abs(dias)}d`;
+            else if (dias === 0) diasTxt = '⚠️ HOY';
+            else diasTxt = `${dias} días`;
+
+            return `<tr>
+                <td><strong>${c.nombre}</strong></td>
+                <td>${fmtDate(c.vencimiento)}</td>
+                <td><span class="dias-text ${diasCls[estado]}">${diasTxt}</span></td>
+                <td>${c.supervisor || '—'}</td>
+                <td style="font-size:13px">${c.tienda || '—'}</td>
+                <td><span class="badge ${badgeMap[estado]}">${estado.replace('-',' ')}</span></td>
+                <td>
+                    <div class="action-group">
+                        <button class="btn btn-primary btn-sm btn-icon" onclick="editCert('${c.fbKey}')" title="Editar">✏️</button>
+                        <button class="btn btn-danger btn-sm btn-icon" onclick="deleteCert('${c.fbKey}')" title="Eliminar">🗑️</button>
+                    </div>
+                </td>
+            </tr>`;
+        }).join('');
+    };
+
+    window.openCertModal = function() {
+        document.getElementById('certModalTitle').textContent = 'Agregar Certificado';
+        document.getElementById('certId').value = '';
+        document.getElementById('certNombre').value = '';
+        document.getElementById('certVencimiento').value = '';
+        document.getElementById('certSupervisor').value = 'Franklin Clark';
+        document.getElementById('certTienda').value = 'PJ RP CHICLAYO';
+        document.getElementById('certModal').classList.add('open');
+    };
+
+    window.editCert = function(key) {
+        const c = certificados[key];
+        document.getElementById('certModalTitle').textContent = 'Editar Certificado';
+        document.getElementById('certId').value = key;
+        document.getElementById('certNombre').value = c.nombre;
+        document.getElementById('certVencimiento').value = c.vencimiento === 'N/A' ? '' : (c.vencimiento || '');
+        document.getElementById('certSupervisor').value = c.supervisor;
+        document.getElementById('certTienda').value = c.tienda;
+        document.getElementById('certModal').classList.add('open');
+    };
+
+    window.closeCertModal = function() {
+        document.getElementById('certModal').classList.remove('open');
+    };
+
+    window.saveCert = async function() {
+        const key = document.getElementById('certId').value;
+        const nombre = document.getElementById('certNombre').value.trim();
+        if (!nombre) { alert('El nombre es obligatorio'); return; }
+
+        const data = {
+            nombre,
+            vencimiento: document.getElementById('certVencimiento').value || 'N/A',
+            supervisor: document.getElementById('certSupervisor').value,
+            tienda: document.getElementById('certTienda').value,
+            fbKey: key || null
+        };
+
+        setStatus('syncing', 'Guardando...');
+        try {
+            let dbKey = key;
+            if (!dbKey) {
+                const newRef = push(ref(db, 'certificados'));
+                dbKey = newRef.key;
+            }
+            data.fbKey = dbKey;
+            await set(ref(db, `certificados/${dbKey}`), data);
+            closeCertModal();
+            notify('success', 'Guardado', 'Certificado guardado correctamente');
+        } catch(e) {
+            console.error(e);
+            notify('danger', 'Error', 'No se pudo guardar el certificado');
+            setStatus('offline', 'Error');
+        }
+    };
+
+    window.deleteCert = async function(key) {
+        if (!confirm('¿Eliminar este certificado?')) return;
+        try {
+            if (certificados[key]?.pdfPath) {
+                try { await deleteObject(sRef(storage, certificados[key].pdfPath)); } catch(e) {}
+            }
+            await remove(ref(db, `certificados/${key}`));
+            notify('success', 'Eliminado', 'Certificado eliminado');
+        } catch(e) {
+            notify('danger', 'Error', 'No se pudo eliminar');
+        }
+    };
+
+    // ── NOTAS ──
+    window.renderNotas = function() {
+        const tbody = document.getElementById('notasTbody');
+        const filterText = (document.getElementById('filterNotas')?.value || '').toLowerCase();
+        let arr = Object.values(notas).filter(n => !filterText || n.texto.toLowerCase().includes(filterText))
+            .sort((a,b) => new Date(b.fechaCreacion) - new Date(a.fechaCreacion));
+
+        if (!arr.length) {
+            tbody.innerHTML = '<tr><td colspan="3" style="text-align:center;padding:30px;color:var(--text-muted)">No hay notas para mostrar</td></tr>';
+            return;
+        }
+        tbody.innerHTML = arr.map(n => `<tr>
+            <td><div class="nota-text">${n.texto}</div></td>
+            <td style="white-space:nowrap;color:var(--text-muted);font-size:13px">${n.fechaTexto || ''}</td>
+            <td>
+                <div class="action-group">
+                    <button class="btn btn-primary btn-sm btn-icon" onclick="editNota('${n.fbKey}')">✏️</button>
+                    <button class="btn btn-danger btn-sm btn-icon" onclick="deleteNota('${n.fbKey}')">🗑️</button>
+                </div>
+            </td>
+        </tr>`).join('');
+    };
+
+    window.openNotaModal = function() {
+        document.getElementById('notaModalTitle').textContent = 'Agregar Nota';
+        document.getElementById('notaId').value = '';
+        document.getElementById('notaTexto').value = '';
+        document.getElementById('notaModal').classList.add('open');
+    };
+
+    window.editNota = function(key) {
+        const n = notas[key];
+        document.getElementById('notaModalTitle').textContent = 'Editar Nota';
+        document.getElementById('notaId').value = key;
+        document.getElementById('notaTexto').value = n.texto;
+        document.getElementById('notaModal').classList.add('open');
+    };
+
+    window.closeNotaModal = function() {
+        document.getElementById('notaModal').classList.remove('open');
+    };
+
+    window.saveNota = async function() {
+        const key = document.getElementById('notaId').value;
+        const texto = document.getElementById('notaTexto').value.trim();
+        if (!texto) { alert('La nota no puede estar vacía'); return; }
+
+        const now = new Date();
+        const data = {
+            texto,
+            fechaCreacion: now.toISOString(),
+            fechaTexto: now.toLocaleString('es-PE')
+        };
+
+        try {
+            if (key) {
+                data.fbKey = key;
+                await update(ref(db, `notas/${key}`), data);
+            } else {
+                const newRef = push(ref(db, 'notas'));
+                data.fbKey = newRef.key;
+                await set(newRef, data);
+            }
+            closeNotaModal();
+            notify('success', 'Guardado', 'Nota guardada correctamente');
+        } catch(e) {
+            notify('danger', 'Error', 'No se pudo guardar la nota');
+        }
+    };
+
+    window.deleteNota = async function(key) {
+        if (!confirm('¿Eliminar esta nota?')) return;
+        await remove(ref(db, `notas/${key}`));
+        notify('success', 'Eliminado', 'Nota eliminada');
+    };
+
+    // ── TAREAS ──
+    window.renderTareas = function() {
+        const tbody = document.getElementById('tareasTbody');
+        const filterText = (document.getElementById('filterTareas')?.value || '').toLowerCase();
+        const filterFrec = document.getElementById('filterFrecuencia')?.value || '';
+        let arr = Object.values(tareas).filter(t => {
+            return (!filterText || t.titulo.toLowerCase().includes(filterText)) &&
+                   (!filterFrec || t.frecuencia === filterFrec);
+        });
+
+        if (!arr.length) {
+            tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:30px;color:var(--text-muted)">No hay tareas para mostrar</td></tr>';
+            return;
+        }
+        tbody.innerHTML = arr.map(t => {
+            const diasTxt = t.dias && t.dias.length ? t.dias.map(d => d.dia).join(', ') : 'Todos los días';
+            return `<tr>
+                <td><strong>${t.titulo}</strong></td>
+                <td><span class="badge badge-${t.frecuencia}">${t.frecuencia}</span></td>
+                <td style="font-size:13px;color:var(--text-muted)">${diasTxt}</td>
+                <td><span style="color:var(--red);font-weight:700">⏰ ${t.horaMaxima}</span></td>
+                <td>
+                    <div class="action-group">
+                        <button class="btn btn-primary btn-sm btn-icon" onclick="editTask('${t.fbKey}')">✏️</button>
+                        <button class="btn btn-danger btn-sm btn-icon" onclick="deleteTask('${t.fbKey}')">🗑️</button>
+                    </div>
+                </td>
+            </tr>`;
+        }).join('');
+    };
+
+    window.toggleDias = function() {
+        const f = document.getElementById('taskFrecuencia').value;
+        document.getElementById('diasGroup').style.display = f === 'semanal' ? 'block' : 'none';
+    };
+
+    window.openTaskModal = function() {
+        document.getElementById('taskModalTitle').textContent = 'Agregar Tarea';
+        document.getElementById('taskId').value = '';
+        document.getElementById('taskTitulo').value = '';
+        document.getElementById('taskFrecuencia').value = 'semanal';
+        document.getElementById('taskHora').value = '10:00';
+        document.querySelectorAll('#diasGroup input[type=checkbox]').forEach(c => c.checked = false);
+        toggleDias();
+        document.getElementById('taskModal').classList.add('open');
+    };
+
+    window.editTask = function(key) {
+        const t = tareas[key];
+        document.getElementById('taskModalTitle').textContent = 'Editar Tarea';
+        document.getElementById('taskId').value = key;
+        document.getElementById('taskTitulo').value = t.titulo;
+        document.getElementById('taskFrecuencia').value = t.frecuencia;
+        document.getElementById('taskHora').value = t.horaMaxima;
+        document.querySelectorAll('#diasGroup input[type=checkbox]').forEach(c => {
+            c.checked = t.dias && t.dias.some(d => d.value === c.value);
+        });
+        toggleDias();
+        document.getElementById('taskModal').classList.add('open');
+    };
+
+    window.closeTaskModal = function() {
+        document.getElementById('taskModal').classList.remove('open');
+    };
+
+    window.saveTask = async function() {
+        const key = document.getElementById('taskId').value;
+        const titulo = document.getElementById('taskTitulo').value.trim();
+        const frecuencia = document.getElementById('taskFrecuencia').value;
+        const horaMaxima = document.getElementById('taskHora').value;
+
+        if (!titulo) { alert('El título es obligatorio'); return; }
+
+        let dias = [];
+        if (frecuencia === 'semanal') {
+            document.querySelectorAll('#diasGroup input[type=checkbox]:checked').forEach(c => {
+                dias.push({ value: c.value, dia: c.getAttribute('data-dia') });
+            });
+            if (!dias.length) { alert('Selecciona al menos un día'); return; }
+        }
+
+        const data = { titulo, frecuencia, dias, horaMaxima, fechaCreacion: new Date().toISOString() };
+
+        try {
+            if (key) {
+                data.fbKey = key;
+                // Preserve historial
+                if (tareas[key]?.historial) data.historial = tareas[key].historial;
+                await update(ref(db, `tareas/${key}`), data);
+            } else {
+                const newRef = push(ref(db, 'tareas'));
+                data.fbKey = newRef.key;
+                await set(newRef, data);
+            }
+            closeTaskModal();
+            notify('success', 'Guardado', 'Tarea guardada correctamente');
+        } catch(e) {
+            notify('danger', 'Error', 'No se pudo guardar la tarea');
+        }
+    };
+
+    window.deleteTask = async function(key) {
+        if (!confirm('¿Eliminar esta tarea?')) return;
+        await remove(ref(db, `tareas/${key}`));
+        notify('success', 'Eliminado', 'Tarea eliminada');
+    };
+
+    // ── WEEKLY VIEW ──
+    window.cambiarSemana = function(offset) {
+        semanaOffset += offset;
+        renderWeek();
+    };
+
+    window.renderWeek = function() {
+        const hoyPeru = nowPeru();
+        const hoyPrueba = new Date(hoyPeru);
+        hoyPrueba.setHours(0,0,0,0);
+
+        const diaSemana = hoyPeru.getDay();
+        const diff = hoyPeru.getDate() - diaSemana + (diaSemana === 0 ? -6 : 1);
+        const inicioSemana = new Date(hoyPeru);
+        inicioSemana.setDate(diff + semanaOffset * 7);
+        inicioSemana.setHours(0,0,0,0);
+
+        const finSemana = new Date(inicioSemana);
+        finSemana.setDate(finSemana.getDate() + 6);
+
+        document.getElementById('weekTitle').textContent =
+            `${inicioSemana.toLocaleDateString('es-PE')} — ${finSemana.toLocaleDateString('es-PE')}`;
+
+        const grid = document.getElementById('weekGrid');
+        grid.innerHTML = '';
+        const nombres = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+
+        for (let i = 0; i < 7; i++) {
+            const dia = new Date(inicioSemana);
+            dia.setDate(dia.getDate() + i);
+            const esHoy = dia.toDateString() === hoyPrueba.toDateString();
+            const esPasado = dia < hoyPrueba;
+
+            const tareasDelDia = Object.values(tareas).filter(t => {
+                if (t.frecuencia === 'diaria') return true;
+                if (t.frecuencia === 'semanal') return t.dias && t.dias.some(d => parseInt(d.value) === dia.getDay());
+                return false;
+            });
+
+            let chipsHTML = tareasDelDia.length ? tareasDelDia.map(t => {
+                const hist = t.historial ? Object.values(t.historial) : [];
+                const completada = hist.some(h => new Date(h.fecha).toDateString() === dia.toDateString());
+                const diaISO = dia.toISOString();
+
+                if (completada) {
+                    return `<div class="task-chip done">
+                        <div class="task-chip-name">${t.titulo}</div>
+                        <div class="task-chip-time">⏰ ${t.horaMaxima}</div>
+                        <div class="task-chip-done-label">✓ Realizada</div>
+                        <button class="btn-chip undo" onclick="desmarcarTarea('${t.fbKey}','${diaISO}')">↩ Desmarcar</button>
+                    </div>`;
+                } else if (!esPasado) {
+                    return `<div class="task-chip">
+                        <div class="task-chip-name">${t.titulo}</div>
+                        <div class="task-chip-time">⏰ ${t.horaMaxima}</div>
+                        <button class="btn-chip do" onclick="marcarTarea('${t.fbKey}','${diaISO}')">✓ Realizar</button>
+                    </div>`;
+                } else {
+                    return `<div class="task-chip" style="opacity:.7">
+                        <div class="task-chip-name">${t.titulo}</div>
+                        <div class="task-chip-time">⏰ ${t.horaMaxima}</div>
+                        <div style="font-size:10px;color:var(--red);margin-top:3px;font-style:italic">No realizada</div>
+                    </div>`;
+                }
+            }).join('') : '<div class="no-tasks">Sin tareas</div>';
+
+            grid.innerHTML += `
+                <div class="day-card ${esHoy ? 'today' : ''} ${esPasado ? 'past' : ''}">
+                    <div class="day-header">
+                        <div class="day-name">${nombres[dia.getDay()]}</div>
+                        <div class="day-num">${dia.getDate()}</div>
+                    </div>
+                    ${chipsHTML}
+                </div>`;
+        }
+    };
+
+    window.marcarTarea = async function(key, fechaISO) {
+        const tarea = tareas[key];
+        if (!tarea) return;
+        const fecha = new Date(fechaISO);
+        const hora = fecha.toLocaleTimeString('es-PE', { timeZone: PERU_TZ, hour: '2-digit', minute: '2-digit' });
+        const histRef = push(ref(db, `tareas/${key}/historial`));
+        await set(histRef, { fecha: fecha.toISOString(), hora });
+        notify('success', 'Completada', `${tarea.titulo} marcada como realizada`);
+    };
+
+    window.desmarcarTarea = async function(key, fechaISO) {
+        const tarea = tareas[key];
+        if (!tarea || !tarea.historial) return;
+        const diaObj = new Date(fechaISO);
+        const hist = Object.entries(tarea.historial);
+        const entrada = hist.find(([, h]) => new Date(h.fecha).toDateString() === diaObj.toDateString());
+        if (entrada) {
+            await remove(ref(db, `tareas/${key}/historial/${entrada[0]}`));
+            notify('info', 'Desmarcada', `${tarea.titulo} fue desmarcada`);
+        }
+    };
+
+    // ── CONFIG ──
+    window.openConfigModal = function() {
+        document.getElementById('cfgCurrent').value = '';
+        document.getElementById('cfgNew').value = '';
+        document.getElementById('cfgConfirm').value = '';
+        document.getElementById('configModal').classList.add('open');
+    };
+
+    window.closeConfigModal = function() {
+        document.getElementById('configModal').classList.remove('open');
+    };
+
+    window.saveConfig = async function() {
+        const current = document.getElementById('cfgCurrent').value;
+        const newP = document.getElementById('cfgNew').value;
+        const confirm = document.getElementById('cfgConfirm').value;
+        if (current !== accessKey) { alert('La clave actual es incorrecta'); return; }
+        if (newP !== confirm) { alert('Las claves no coinciden'); return; }
+        if (newP.length < 4) { alert('La clave debe tener mínimo 4 caracteres'); return; }
+        await set(ref(db, 'config/accessKey'), newP);
+        closeConfigModal();
+        notify('success', 'Actualizado', 'Clave de acceso actualizada correctamente');
+    };
+
+    // ── KEYBOARD ──
+    document.getElementById('passwordInput').addEventListener('keypress', e => {
+        if (e.key === 'Enter') login();
+    });
+
+    // ── INIT ──
+    // Migrate localStorage data to Firebase on first run
+    async function migrateIfNeeded() {
+        const snap = await get(ref(db, 'certificados'));
+        if (!snap.exists()) {
+            // Default certificates
+            const defaultCerts = [
+                { nombre: "CERTIFICADO DE TRAMPA DE GRASA", vencimiento: "2026-08-15", supervisor: "Franklin Clark", tienda: "PJ RP CHICLAYO" },
+                { nombre: "CERTIFICADO TANQUE DE GAS O GLP", vencimiento: "2026-11-29", supervisor: "Franklin Clark", tienda: "PJ RP CHICLAYO" },
+                { nombre: "CERTIFICADO DE OPERATIVIDAD DE AIRE ACONDICIONADO", vencimiento: "2026-05-24", supervisor: "Franklin Clark", tienda: "PJ RP CHICLAYO" },
+                { nombre: "CERTIFICADO DE FILTRO DE AGUA", vencimiento: "2026-05-18", supervisor: "Franklin Clark", tienda: "PJ RP CHICLAYO" },
+                { nombre: "CERTIFICADO DE CAPACITACION DE EXTINTORES", vencimiento: "2026-11-20", supervisor: "Franklin Clark", tienda: "PJ RP CHICLAYO" },
+                { nombre: "CERTIFICADO OPERATIVIDAD EXTINTORES", vencimiento: "2026-11-20", supervisor: "Franklin Clark", tienda: "PJ RP CHICLAYO" },
+                { nombre: "ITSE", vencimiento: "2028-01-12", supervisor: "Franklin Clark", tienda: "PJ RP CHICLAYO" },
+                { nombre: "CERTIFICADO DE LIMPIEZA SISTEMA DE EXTRACCION", vencimiento: "2026-08-04", supervisor: "Franklin Clark", tienda: "PJ RP CHICLAYO" },
+                { nombre: "CERTIFICADO DE OPERATIVIDAD DE EQUIPOS FRÍOS", vencimiento: "2026-06-30", supervisor: "Franklin Clark", tienda: "PJ RP CHICLAYO" },
+                { nombre: "CERTIFICADO DE MANTENIMIENTO DE EQUIPOS FRÍOS", vencimiento: "2026-06-30", supervisor: "Franklin Clark", tienda: "PJ RP CHICLAYO" },
+                { nombre: "CERTIFICADO DE FUMIGACION", vencimiento: "2026-05-31", supervisor: "Franklin Clark", tienda: "PJ RP CHICLAYO" },
+                { nombre: "CERTIFICADO DE OPERATIVIDAD DE HORNO", vencimiento: "2026-07-20", supervisor: "Franklin Clark", tienda: "PJ RP CHICLAYO" },
+                { nombre: "CERTIFICADO DESINFECCION DE RESERVORIO DE AGUA", vencimiento: "N/A", supervisor: "Franklin Clark", tienda: "PJ RP CHICLAYO" },
+                { nombre: "CERTIFICADO POZO TIERRA", vencimiento: "2026-05-30", supervisor: "Franklin Clark", tienda: "PJ RP CHICLAYO" },
+                { nombre: "LUCES DE EMERGENCIA", vencimiento: "2026-06-11", supervisor: "Franklin Clark", tienda: "PJ RP CHICLAYO" },
+                { nombre: "ATERRAMIENTO DE EQUIPOS", vencimiento: "2026-06-11", supervisor: "Franklin Clark", tienda: "PJ RP CHICLAYO" },
+                { nombre: "CERTIFICADO DE TABLEROS ELECTRICOS", vencimiento: "2026-06-11", supervisor: "Franklin Clark", tienda: "PJ RP CHICLAYO" },
+                { nombre: "SISTEMA DE DETECCION Y ALARMA CONTRA INCENDIOS", vencimiento: "2026-06-11", supervisor: "Franklin Clark", tienda: "PJ RP CHICLAYO" }
+            ];
+            for (const c of defaultCerts) {
+                const newRef = push(ref(db, 'certificados'));
+                c.fbKey = newRef.key;
+                c.pdfUrl = null;
+                await set(newRef, c);
+            }
+        }
+    }
+
+    // Start
+    setTimeout(async () => {
+        setupListeners();
+        await migrateIfNeeded();
+        document.getElementById('loadingScreen').style.display = 'none';
+        document.getElementById('loginWrapper').style.display = 'flex';
+    }, 1500);
+</script>
+</body>
+</html>
